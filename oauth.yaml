@@ -1,0 +1,486 @@
+openapi: 3.0.3
+info:
+  title: Hatena OAuth API
+  version: 1.0.0
+  description: |
+    OpenAPI specification for Hatena OAuth API.
+    This is an unofficial specification based on publicly available documentation.
+
+    ## Overview
+    Hatena provides OAuth 1.0a authentication for various APIs.
+    OAuth allows applications to perform operations with the permissions of authenticated Hatena users.
+
+    ## OAuth Flow
+    1. Register your application and obtain consumer key/secret
+    2. Get request token with desired scopes
+    3. Redirect user to authorization URL
+    4. Receive callback with oauth_verifier
+    5. Exchange request token for access token
+    6. Use access token to call OAuth-protected APIs
+
+    ## Notes
+    - OAuth protocol version: 1.0a (RFC 5849)
+    - Signature method: HMAC-SHA1 only
+    - All strings must be UTF-8 encoded
+
+    ## Version History
+    - 2010-12-13: OAuth specification published
+  contact:
+    name: GitHub Repository
+    url: 'https://github.com/mkusaka/hatena-bookmark-openapi'
+  license:
+    name: MIT
+    url: 'https://opensource.org/licenses/MIT'
+externalDocs:
+  description: Official Hatena OAuth Documentation
+  url: 'https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/'
+servers:
+  - url: 'https://www.hatena.com'
+    description: 'Hatena OAuth server (request token, access token)'
+  - url: 'https://www.hatena.ne.jp'
+    description: Hatena OAuth server (authorization)
+  - url: 'https://n.hatena.com'
+    description: Hatena OAuth application API server
+tags:
+  - name: oauth
+    description: OAuth 1.0a authentication endpoints
+    externalDocs:
+      description: OAuth Consumer Documentation
+      url: 'https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/consumer'
+  - name: application
+    description: OAuth application APIs
+    externalDocs:
+      description: OAuth Application API Documentation
+      url: 'https://developer.hatena.ne.jp/ja/documents/nano/apis/oauth'
+paths:
+  /oauth/initiate:
+    post:
+      operationId: getRequestToken
+      summary: Get request token
+      description: |
+        Retrieves a request token required to redirect the user to the authorization URL.
+        This is the first step in the OAuth 1.0a flow.
+
+        The request must be signed with OAuth 1.0a signature.
+        Use HMAC-SHA1 signature method.
+
+        Server: https://www.hatena.com
+      parameters:
+        - name: Authorization
+          in: header
+          description: OAuth 1.0a authorization header with consumer credentials
+          required: true
+          schema:
+            type: string
+            example: 'OAuth oauth_consumer_key="...", oauth_signature_method="HMAC-SHA1", ...'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - scope
+              properties:
+                scope:
+                  description: |
+                    Comma-separated list of scopes to request.
+                    Available scopes: read_public, write_public, read_private, write_private
+                  type: string
+                  example: 'read_public,write_public'
+                oauth_callback:
+                  description: |
+                    Callback URL to redirect after authorization.
+                    Use "oob" (out-of-band) for non-web applications.
+                  type: string
+                  example: 'https://example.com/callback'
+      responses:
+        '200':
+          description: Successfully obtained request token
+          content:
+            application/x-www-form-urlencoded:
+              schema:
+                $ref: '#/components/schemas/RequestTokenResponse'
+        '400':
+          description: Bad request
+          headers:
+            WWW-Authenticate:
+              description: OAuth problem details
+              schema:
+                type: string
+          content:
+            application/x-www-form-urlencoded:
+              schema:
+                $ref: '#/components/schemas/OAuthError'
+        '401':
+          description: Unauthorized
+          headers:
+            WWW-Authenticate:
+              description: OAuth problem details
+              schema:
+                type: string
+          content:
+            application/x-www-form-urlencoded:
+              schema:
+                $ref: '#/components/schemas/OAuthError'
+      externalDocs:
+        description: Request Token Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/consumer#2-1-request-token-%E3%82%92%E5%8F%96%E5%BE%97%E3%81%99%E3%82%8B'
+      tags:
+        - oauth
+  /oauth/authorize:
+    get:
+      operationId: authorizeUser
+      summary: User authorization page (PC)
+      description: |
+        Redirects the user to the Hatena authorization page.
+        The user will be asked to grant or deny access to your application.
+
+        After authorization, the user will be redirected to the callback URL
+        with oauth_verifier parameter, or shown the verifier code if "oob" was specified.
+
+        Server: https://www.hatena.ne.jp
+
+        Device-specific URLs:
+        - PC: https://www.hatena.ne.jp/oauth/authorize
+        - Smartphone: https://www.hatena.ne.jp/touch/oauth/authorize
+        - Mobile: https://www.hatena.ne.jp/mobile/oauth/authorize
+      parameters:
+        - name: oauth_token
+          in: query
+          description: Request token obtained from /oauth/initiate
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Authorization page displayed to user
+        '302':
+          description: Redirect to callback URL after user authorization
+          headers:
+            Location:
+              description: Callback URL with oauth_token and oauth_verifier parameters
+              schema:
+                type: string
+      externalDocs:
+        description: Authorization Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/consumer#2-2-%E8%AA%8D%E8%A8%BC%E7%94%A8url%E3%81%AB%E3%83%AA%E3%83%80%E3%82%A4%E3%83%AC%E3%82%AF%E3%83%88%E3%81%99%E3%82%8B'
+      tags:
+        - oauth
+  /touch/oauth/authorize:
+    get:
+      operationId: authorizeUserSmartphone
+      summary: User authorization page (Smartphone)
+      description: |
+        Smartphone-optimized authorization page.
+        Same functionality as /oauth/authorize but with mobile-friendly UI.
+
+        Server: https://www.hatena.ne.jp
+      parameters:
+        - name: oauth_token
+          in: query
+          description: Request token obtained from /oauth/initiate
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Authorization page displayed to user
+        '302':
+          description: Redirect to callback URL after user authorization
+          headers:
+            Location:
+              description: Callback URL with oauth_token and oauth_verifier parameters
+              schema:
+                type: string
+      externalDocs:
+        description: Authorization Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/consumer#2-2-%E8%AA%8D%E8%A8%BC%E7%94%A8url%E3%81%AB%E3%83%AA%E3%83%80%E3%82%A4%E3%83%AC%E3%82%AF%E3%83%88%E3%81%99%E3%82%8B'
+      tags:
+        - oauth
+  /mobile/oauth/authorize:
+    get:
+      operationId: authorizeUserMobile
+      summary: User authorization page (Mobile/Feature phone)
+      description: |
+        Mobile phone (feature phone) optimized authorization page.
+        Same functionality as /oauth/authorize but with simplified UI.
+
+        Server: https://www.hatena.ne.jp
+      parameters:
+        - name: oauth_token
+          in: query
+          description: Request token obtained from /oauth/initiate
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Authorization page displayed to user
+        '302':
+          description: Redirect to callback URL after user authorization
+          headers:
+            Location:
+              description: Callback URL with oauth_token and oauth_verifier parameters
+              schema:
+                type: string
+      externalDocs:
+        description: Authorization Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/consumer#2-2-%E8%AA%8D%E8%A8%BC%E7%94%A8url%E3%81%AB%E3%83%AA%E3%83%80%E3%82%A4%E3%83%AC%E3%82%AF%E3%83%88%E3%81%99%E3%82%8B'
+      tags:
+        - oauth
+  /oauth/token:
+    post:
+      operationId: getAccessToken
+      summary: Get access token
+      description: |
+        Exchanges the request token and oauth_verifier for an access token.
+        The access token can be used to make authenticated API requests.
+
+        The request must be signed with OAuth 1.0a signature including the request token.
+
+        Server: https://www.hatena.com
+
+        Note: Access tokens do not expire. Request tokens expire after approximately 5 minutes.
+      parameters:
+        - name: Authorization
+          in: header
+          description: OAuth 1.0a authorization header with consumer and request token credentials
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - oauth_verifier
+              properties:
+                oauth_verifier:
+                  description: Verification code received after user authorization
+                  type: string
+      responses:
+        '200':
+          description: Successfully obtained access token
+          content:
+            application/x-www-form-urlencoded:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '400':
+          description: Bad request
+          headers:
+            WWW-Authenticate:
+              description: OAuth problem details
+              schema:
+                type: string
+          content:
+            application/x-www-form-urlencoded:
+              schema:
+                $ref: '#/components/schemas/OAuthError'
+        '401':
+          description: Unauthorized
+          headers:
+            WWW-Authenticate:
+              description: OAuth problem details
+              schema:
+                type: string
+          content:
+            application/x-www-form-urlencoded:
+              schema:
+                $ref: '#/components/schemas/OAuthError'
+      externalDocs:
+        description: Access Token Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/consumer#2-3-access-token-%E3%82%92%E5%8F%96%E5%BE%97%E3%81%99%E3%82%8B'
+      tags:
+        - oauth
+  /applications/my.json:
+    get:
+      operationId: getApplicationUser
+      summary: Get authenticated user information
+      description: |
+        Retrieves information about the OAuth authenticated user.
+        This API can be used by any OAuth application.
+
+        Server: https://n.hatena.com
+
+        Required scope: read_public
+      responses:
+        '200':
+          description: Successfully retrieved user information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationUser'
+              example:
+                url_name: sample
+                display_name: Hatena Sample
+                profile_image_url: 'http://www.st-hatena.com/users/sa/sample/profile.gif'
+        '400':
+          description: Bad request
+        '401':
+          description: Authorization required
+      externalDocs:
+        description: User Information API Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/nano/apis/oauth#my'
+      security:
+        - oauth:
+            - read_public
+      tags:
+        - application
+  /applications/start:
+    post:
+      operationId: notifyApplicationStart
+      summary: Notify application start
+      description: |
+        Notifies Hatena that the user has started using your application.
+        This will post a message to the user's Hatena Timeline announcing the app usage.
+
+        Server: https://n.hatena.com
+
+        Required scope: write_public
+
+        Warning: Using this feature in ways that do not align with user intent
+        may result in OAuth access being revoked.
+      responses:
+        '200':
+          description: Successfully notified application start
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    description: Result code (1 for success)
+                    type: integer
+                    example: 1
+        '400':
+          description: Bad request
+        '401':
+          description: Authorization required
+      externalDocs:
+        description: Application Start API Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/nano/apis/oauth#start'
+      security:
+        - oauth:
+            - write_public
+      tags:
+        - application
+components:
+  schemas:
+    AccessTokenResponse:
+      description: Response from access token endpoint
+      type: object
+      properties:
+        oauth_token:
+          description: Access token for API requests
+          type: string
+        oauth_token_secret:
+          description: Access token secret (keep confidential)
+          type: string
+        url_name:
+          description: User's URL identifier
+          type: string
+        display_name:
+          description: User's display name
+          type: string
+    ApplicationUser:
+      description: |
+        OAuth authenticated user information.
+        Some fields may be omitted if the value does not exist.
+        Additional fields may be added in the future without notice.
+      type: object
+      properties:
+        url_name:
+          description: User identifier used in URLs
+          type: string
+        display_name:
+          description: User's nickname/display name
+          type: string
+        profile_image_url:
+          description: URL of the user's profile icon
+          type: string
+          format: uri
+    OAuthError:
+      description: |
+        OAuth error response following OAuth Problem Reporting specification.
+        See: https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/problems
+      type: object
+      properties:
+        oauth_problem:
+          description: Error type identifier
+          type: string
+          enum:
+            - version_rejected
+            - parameter_absent
+            - parameter_rejected
+            - timestamp_refused
+            - nonce_used
+            - signature_method_rejected
+            - signature_invalid
+            - consumer_key_unknown
+            - consumer_key_rejected
+            - consumer_key_refused
+            - token_used
+            - token_expired
+            - token_revoked
+            - token_rejected
+            - verifier_invalid
+            - additional_authorization_required
+        oauth_acceptable_versions:
+          description: Acceptable OAuth versions (for version_rejected)
+          type: string
+        oauth_parameters_absent:
+          description: 'Missing parameters, ampersand-separated (for parameter_absent)'
+          type: string
+        oauth_parameters_rejected:
+          description: 'Rejected parameters, ampersand-separated (for parameter_rejected)'
+          type: string
+        oauth_acceptable_timestamps:
+          description: Acceptable timestamp range (for timestamp_refused)
+          type: string
+      externalDocs:
+        description: OAuth Error Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/problems'
+    OAuthScope:
+      description: |
+        OAuth scope representing permission level.
+        See: https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/scopes
+      type: string
+      enum:
+        - read_public
+        - write_public
+        - read_private
+        - write_private
+    RequestTokenResponse:
+      description: Response from request token endpoint
+      type: object
+      properties:
+        oauth_token:
+          description: Request token to be used for authorization
+          type: string
+        oauth_token_secret:
+          description: Request token secret (keep confidential)
+          type: string
+        oauth_callback_confirmed:
+          description: Confirms that the callback URL was received
+          type: boolean
+  securitySchemes:
+    oauth:
+      type: oauth2
+      description: |
+        OAuth 1.0a authentication for Hatena API.
+        Note: This is actually OAuth 1.0a, but OpenAPI 3.0 only supports OAuth 2.0 schema.
+        The actual implementation uses OAuth 1.0a with HMAC-SHA1 signature.
+
+        See: https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/
+      flows:
+        authorizationCode:
+          authorizationUrl: 'https://www.hatena.ne.jp/oauth/authorize'
+          tokenUrl: 'https://www.hatena.com/oauth/token'
+          scopes:
+            read_public: Read public information
+            write_public: 'Read, write, modify, and delete public information'
+            read_private: Read private information
+            write_private: 'Read, write, modify, and delete private information'

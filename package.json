@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "description": "OpenAPI specification for Hatena Bookmark API",
   "scripts": {
-    "lint": "spectral lint openapi.yaml",
-    "format": "openapi-format openapi.yaml -o openapi.yaml --configFile .openapi-format.json"
+    "lint": "spectral lint openapi.yaml oauth.yaml",
+    "lint:bookmark": "spectral lint openapi.yaml",
+    "lint:oauth": "spectral lint oauth.yaml",
+    "format": "pnpm run format:bookmark && pnpm run format:oauth",
+    "format:bookmark": "openapi-format openapi.yaml -o openapi.yaml --configFile .openapi-format.json",
+    "format:oauth": "openapi-format oauth.yaml -o oauth.yaml --configFile .openapi-format.json"
   },
   "keywords": [
     "openapi",
