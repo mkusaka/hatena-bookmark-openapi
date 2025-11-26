@@ -1,29 +1,407 @@
 openapi: 3.0.3
 info:
   title: Hatena Bookmark API
-  version: 0.1.0
+  version: 1.0.0
   description: |
-    OpenAPI specification for Hatena Bookmark API.
+    OpenAPI specification for Hatena Bookmark REST API.
     This is an unofficial specification based on publicly available documentation.
+
+    ## Overview
+    The Hatena Bookmark REST API allows you to retrieve, create, and manage bookmarks, entries, tags, and user information on Hatena Bookmark.
+
+    ## Format
+    All API responses are returned in JSON format encoded in UTF-8.
+
+    ## Notes
+    - API specifications may change without notice.
+    - Excessive consecutive access or access without properly specifying User-Agent may be restricted without notice.
+
+    ## Version History
+    - 2019-08-29: API endpoints now support HTTPS, previous endpoints deprecated
+    - 2019-03-04: Fixed issue where bookmarks with both Japanese and alphanumeric tags failed
+    - 2013-08-29: Version 1 released
   contact:
     name: GitHub Repository
     url: 'https://github.com/mkusaka/hatena-bookmark-openapi'
   license:
     name: MIT
     url: 'https://opensource.org/licenses/MIT'
+externalDocs:
+  description: Official Hatena Bookmark REST API Documentation
+  url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/'
 servers:
   - url: 'https://bookmark.hatenaapis.com'
     description: Hatena Bookmark API server
-tags: []
-paths: {}
+tags:
+  - name: bookmark
+    description: Bookmark operations for authenticated user
+    externalDocs:
+      description: Bookmark API Documentation
+      url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/bookmark/'
+  - name: entry
+    description: Entry information retrieval
+    externalDocs:
+      description: Entry API Documentation
+      url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/entry/'
+  - name: tags
+    description: Tag operations for authenticated user
+    externalDocs:
+      description: Tags API Documentation
+      url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/tags/'
+  - name: user
+    description: User information retrieval
+    externalDocs:
+      description: User API Documentation
+      url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/my/'
+paths:
+  /rest/1/my/bookmark:
+    get:
+      operationId: getMyBookmark
+      summary: Get bookmark information
+      description: |
+        Retrieves bookmark information for the authenticated user.
+        Returns the bookmark object if found, or 404 if the bookmark does not exist.
+      parameters:
+        - name: url
+          in: query
+          description: The URL of the bookmark to retrieve
+          required: true
+          schema:
+            type: string
+            format: uri
+      responses:
+        '200':
+          description: Successfully retrieved bookmark information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bookmark'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '404':
+          description: Bookmark not found
+      externalDocs:
+        description: GET /rest/1/my/bookmark Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/bookmark/#get_my_bookmark'
+      security:
+        - oauth:
+            - read_public
+      tags:
+        - bookmark
+    post:
+      operationId: postMyBookmark
+      summary: Add or update a bookmark
+      description: |
+        Adds or updates a bookmark for the authenticated user.
+        If the page is already bookmarked, it will be updated; otherwise, a new bookmark is created.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookmarkCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookmarkCreateRequest'
+      responses:
+        '200':
+          description: Successfully added or updated bookmark
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bookmark'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+      externalDocs:
+        description: POST /rest/1/my/bookmark Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/bookmark/#post_my_bookmark'
+      security:
+        - oauth:
+            - write_public
+      tags:
+        - bookmark
+    delete:
+      operationId: deleteMyBookmark
+      summary: Delete a bookmark
+      description: |
+        Deletes a bookmark for the authenticated user.
+        Returns 204 on success, 404 if the bookmark does not exist.
+      parameters:
+        - name: url
+          in: query
+          description: The URL of the bookmark to delete
+          required: true
+          schema:
+            type: string
+            format: uri
+      responses:
+        '204':
+          description: Successfully deleted bookmark
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '404':
+          description: Bookmark not found
+      externalDocs:
+        description: DELETE /rest/1/my/bookmark Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/bookmark/#delete_my_bookmark'
+      security:
+        - oauth:
+            - write_public
+      tags:
+        - bookmark
+  /rest/1/entry:
+    get:
+      operationId: getEntry
+      summary: Get entry information
+      description: |
+        Retrieves information about a bookmarked entry.
+        Returns entry details including title, URL, bookmark count, and related URLs.
+      parameters:
+        - name: url
+          in: query
+          description: The URL of the entry to retrieve
+          required: true
+          schema:
+            type: string
+            format: uri
+      responses:
+        '200':
+          description: Successfully retrieved entry information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+      externalDocs:
+        description: GET /rest/1/entry Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/entry/#get_entry'
+      security:
+        - oauth:
+            - read_public
+      tags:
+        - entry
+  /rest/1/my/tags:
+    get:
+      operationId: getMyTags
+      summary: Get user tags
+      description: |
+        Retrieves all tags used by the authenticated user.
+        Returns an array of tag objects with tag name and usage count.
+      responses:
+        '200':
+          description: Successfully retrieved user tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+        '401':
+          description: Authentication required
+      externalDocs:
+        description: GET /rest/1/my/tags Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/tags/#get_my_tags'
+      security:
+        - oauth:
+            - read_public
+      tags:
+        - tags
+  /rest/1/my:
+    get:
+      operationId: getMy
+      summary: Get user information
+      description: |
+        Retrieves information about the authenticated user.
+        Returns user details including Hatena ID, plus user status, and OAuth connection status.
+      responses:
+        '200':
+          description: Successfully retrieved user information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Authentication required
+      externalDocs:
+        description: GET /rest/1/my Documentation
+        url: 'https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/my/#get_my'
+      security:
+        - oauth:
+            - read_public
+      tags:
+        - user
 components:
-  schemas: {}
+  schemas:
+    Bookmark:
+      description: |
+        Bookmark object representing a user's bookmark.
+        See: https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/datatype/#bookmark
+      type: object
+      properties:
+        comment:
+          description: Bookmark comment
+          type: string
+        created_datetime:
+          description: Date and time when the bookmark was created (valid global date and time string)
+          type: string
+          format: date-time
+        created_epoch:
+          description: UNIX epoch time when the bookmark was created
+          type: integer
+        user:
+          description: Hatena ID of the user who bookmarked
+          type: string
+        permalink:
+          description: URL representing this bookmark
+          type: string
+          format: uri
+        private:
+          description: Whether the bookmark is private
+          type: boolean
+        tags:
+          description: Tags attached to the bookmark
+          type: array
+          items:
+            type: string
+    BookmarkCreateRequest:
+      description: Request body for creating or updating a bookmark
+      type: object
+      properties:
+        url:
+          description: The URL to bookmark
+          type: string
+          format: uri
+        comment:
+          description: Bookmark comment (optional)
+          type: string
+        tags:
+          description: Tags to attach to the bookmark (up to 10 tags)
+          type: array
+          items:
+            type: string
+          maxItems: 10
+        post_twitter:
+          description: |
+            Share to Twitter (requires Twitter OAuth authentication).
+            Truthy values: any value except null, 0, or "0"
+          oneOf:
+            - type: boolean
+            - type: integer
+            - type: string
+        post_mixi_check:
+          description: |
+            Share to mixi (requires mixi OAuth authentication).
+            Truthy values: any value except null, 0, or "0"
+          oneOf:
+            - type: boolean
+            - type: integer
+            - type: string
+        post_evernote:
+          description: |
+            Share to Evernote (requires Evernote OAuth authentication).
+            Truthy values: any value except null, 0, or "0"
+          oneOf:
+            - type: boolean
+            - type: integer
+            - type: string
+        private:
+          description: |
+            Make the bookmark private.
+            Truthy values: any value except null, 0, or "0"
+          oneOf:
+            - type: boolean
+            - type: integer
+            - type: string
+      required:
+        - url
+    Entry:
+      description: |
+        Entry object representing a bookmarked page.
+        See: https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/datatype/#entry
+      type: object
+      properties:
+        title:
+          description: Title of the entry
+          type: string
+        url:
+          description: URL of the entry
+          type: string
+          format: uri
+        entry_url:
+          description: URL of the entry page on Hatena Bookmark
+          type: string
+          format: uri
+        count:
+          description: Number of bookmarks
+          type: integer
+        favicon_url:
+          description: URL of the favicon
+          type: string
+          format: uri
+        smartphone_app_entry_url:
+          description: URL of the comment list page for smartphones (with simplified header)
+          type: string
+          format: uri
+    Tag:
+      description: |
+        Tag object representing a user's tag.
+        See: https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/datatype/#tag
+      type: object
+      properties:
+        tag:
+          description: Tag name
+          type: string
+        count:
+          description: Number of bookmarks with this tag
+          type: integer
+    User:
+      description: |
+        User object representing authenticated user information.
+        See: https://developer.hatena.ne.jp/ja/documents/bookmark/apis/rest/datatype/#user
+      type: object
+      properties:
+        name:
+          description: Hatena ID of the user
+          type: string
+        plususer:
+          description: Whether the user is a Hatena Bookmark Plus user
+          type: boolean
+        private:
+          description: Whether all bookmarks are set to private
+          type: boolean
+        is_oauth_twitter:
+          description: Whether Twitter is authenticated via OAuth
+          type: boolean
+        is_oauth_evernote:
+          description: Whether Evernote is authenticated via OAuth
+          type: boolean
+        is_oauth_facebook:
+          description: Whether Facebook is authenticated via OAuth
+          type: boolean
+        is_oauth_mixi_check:
+          description: Whether mixi is authenticated via OAuth
+          type: boolean
   securitySchemes:
     oauth:
       type: oauth2
-      description: OAuth authentication for Hatena API
+      description: |
+        OAuth authentication for Hatena API.
+        See: https://developer.hatena.ne.jp/ja/documents/auth/apis/oauth/
       flows:
         authorizationCode:
           authorizationUrl: 'https://www.hatena.ne.jp/oauth/authorize'
-          tokenUrl: 'https://www.hatena.ne.jp/oauth/token'
-          scopes: {}
+          tokenUrl: 'https://www.hatena.com/oauth/token'
+          scopes:
+            read_public: Read public bookmarks and information
+            write_public: Write public bookmarks
+            read_private: Read private bookmarks
+            write_private: Write private bookmarks
