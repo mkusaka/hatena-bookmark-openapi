@@ -1,0 +1,22 @@
+{
+  "name": "hatena-bookmark-openapi",
+  "version": "1.0.0",
+  "description": "OpenAPI specification for Hatena Bookmark API",
+  "scripts": {
+    "lint": "spectral lint openapi.yaml",
+    "format": "openapi-format openapi.yaml -o openapi.yaml --configFile .openapi-format.json"
+  },
+  "keywords": [
+    "openapi",
+    "hatena",
+    "bookmark",
+    "api"
+  ],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.19.0",
+  "devDependencies": {
+    "@stoplight/spectral-cli": "^6.15.0",
+    "openapi-format": "^1.29.0"
+  }
+}

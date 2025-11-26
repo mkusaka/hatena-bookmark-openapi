@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info:
+  title: Hatena Bookmark API
+  version: 0.1.0
+  description: |
+    OpenAPI specification for Hatena Bookmark API.
+    This is an unofficial specification based on publicly available documentation.
+  contact:
+    name: GitHub Repository
+    url: 'https://github.com/mkusaka/hatena-bookmark-openapi'
+  license:
+    name: MIT
+    url: 'https://opensource.org/licenses/MIT'
+servers:
+  - url: 'https://bookmark.hatenaapis.com'
+    description: Hatena Bookmark API server
+tags: []
+paths: {}
+components:
+  schemas: {}
+  securitySchemes:
+    oauth:
+      type: oauth2
+      description: OAuth authentication for Hatena API
+      flows:
+        authorizationCode:
+          authorizationUrl: 'https://www.hatena.ne.jp/oauth/authorize'
+          tokenUrl: 'https://www.hatena.ne.jp/oauth/token'
+          scopes: {}

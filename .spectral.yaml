@@ -1,0 +1,30 @@
+# Spectral configuration for OpenAPI 3.0 linting
+extends:
+  - spectral:oas
+
+rules:
+  # Require OpenAPI info object properties
+  info-contact: warn
+  info-description: warn
+  info-license: warn
+
+  # Operation requirements
+  operation-operationId: error
+  operation-description: warn
+  operation-tags: warn
+
+  # Schema requirements
+  oas3-schema: error
+
+  # Security requirements
+  oas3-operation-security-defined: error
+
+  # Path requirements
+  path-params: error
+  path-keys-no-trailing-slash: error
+
+  # General best practices
+  no-eval-in-markdown: error
+  no-script-tags-in-markdown: error
+  typed-enum: warn
+  duplicated-entry-in-enum: error
