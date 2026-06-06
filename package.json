@@ -18,7 +18,7 @@
   ],
   "author": "",
   "license": "ISC",
-  "packageManager": "pnpm@10.19.0",
+  "packageManager": "pnpm@11.5.2",
   "devDependencies": {
     "@stoplight/spectral-cli": "^6.15.0",
     "openapi-format": "^1.29.0"
